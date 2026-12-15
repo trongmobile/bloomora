@@ -1,6 +1,6 @@
 # Chia sẻ, clip và tăng trưởng
 
-Mục tiêu: làm cho thứ người ta thấy đẹp nhất ở Bloomora (hoa lớn lên theo từng giai đoạn) **mang đi được**: thành một clip, một tấm ảnh, một đường link có ảnh xem trước đúng, hoặc một mã nhúng. Không có backend, không đăng nhập, không gửi dữ liệu đi đâu.
+Mục tiêu: làm cho thứ người ta thấy đẹp nhất ở Bloomora (hoa lớn lên theo từng giai đoạn) **mang đi được**: thành một clip, một tấm ảnh, một đường link có ảnh xem trước đúng, hoặc một mã nhúng. Không đăng nhập. Ngoài bình chọn ẩn danh (tùy chọn, [COMMUNITY.md](COMMUNITY.md)), không có gì được gửi đi.
 
 Không ai ép được một trang "viral". Các tính năng dưới đây chỉ làm cho việc chia sẻ dễ và đẹp; phần đăng bài và đo lường vẫn là việc của bạn.
 
@@ -62,6 +62,7 @@ Vòng đời cây là nội dung phổ thông. Trang `/<lang>/classroom/` có h�
 - **So sánh hai loài** (`/<lang>/compare/`): câu hỏi "loài nào nở trước?" dễ đem ra hỏi bạn bè hơn một trang loài đơn lẻ. Mặc định mở ở đúng ngày có khác biệt rõ nhất (hướng dương đã nở, anh đào vẫn là hạt), kèm một câu tóm tắt "nhanh hơn khoảng N lần". Mỗi trang loài có link "So sánh … với một loài khác", tự ghép với một loài có nhịp rất khác.
 - **Hoa hôm nay** trên trang chủ: mỗi ngày một loài và một sự thật có nguồn, đổi theo ngày trên máy người xem. Cho người đã ghé một lý do để quay lại, và cho bạn một chủ đề đăng mỗi ngày.
 - **Đọc tiếp** dưới player: hai bài liên quan nhất, để người vừa xem xong có chỗ đi tiếp thay vì đóng tab.
+- **Bình chọn ẩn danh** (khi đã bật Supabase): "Bạn đã từng trồng loài này chưa?" cuối trang loài và nút thả tim cuối bài viết. Số người trả lời cho người đọc thấy họ không trồng một mình; còn với bạn, số người chọn *Chưa, mình muốn thử* cho biết loài nào cần thêm hướng dẫn.
 - **Gợi ý bản tiếng Việt**: người dùng trình duyệt tiếng Việt hoặc ở múi giờ Việt Nam mà vào trang /en/ (thường từ một link chia sẻ) thấy dải gợi ý chuyển sang bản tiếng Việt. Đóng một lần là không hiện lại. Không chuyển hướng tự động, vì người ta có thể muốn đọc tiếng Anh thật.
 
 ## Đo lường
@@ -78,6 +79,8 @@ Analytics đếm lượt xem trang và bấm thẻ hoa (GoatCounter, không cook
 - Các dòng `click/flower/<id>`: số lượt bấm vào thẻ hoa theo từng loài (xem [ANALYTICS.md](ANALYTICS.md#đếm-lượt-bấm-thẻ-hoa)). Dùng nó để biết loài nào thu hút người xem khi họ đang lướt danh sách.
 
 Đây là sự kiện duy nhất. Không đo được số lần bấm nút lưu, tạo clip, tải file lịch hay sao chép lời mời. Đó là chủ ý, vì không theo dõi cá nhân.
+
+Nếu đã bật bình chọn, câu trả lời nằm trong bảng `votes` của Supabase. Câu SQL để xem có trong [COMMUNITY.md](COMMUNITY.md#xem-kết-quả).
 
 ## Việc bạn phải tự làm
 

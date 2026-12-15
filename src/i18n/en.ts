@@ -325,6 +325,27 @@ export const en: Dict = {
     vs: '{a} and {b}',
     compareWith: 'Compare {name} with another flower',
   },
+  community: {
+    flowerTitle: 'Have you grown this one?',
+    articleTitle: 'Was this guide useful?',
+    choices: {
+      grown: 'Yes, and it bloomed',
+      trying: 'Not yet, but I’d like to',
+      helpful: 'Useful',
+    },
+    counts: {
+      grown: { one: '{n} person has grown it to bloom', other: '{n} people have grown it to bloom' },
+      trying: { one: '{n} person wants to try', other: '{n} people want to try' },
+      helpful: { one: '{n} reader found this useful', other: '{n} readers found this useful' },
+    },
+    emptyFlower: 'No answers yet. Want to go first?',
+    emptyArticle: 'No hearts yet. Want to be the first?',
+    thanks: 'Thanks! Tap your answer again if you want to take it back.',
+    removed: 'Your answer has been taken back.',
+    failed: 'That didn’t go through. Please try again in a few minutes.',
+    note: 'Anonymous: no account, no name, no email.',
+    noteLink: 'How is this stored?',
+  },
   moment: {
     metaTitle: '{flower}: {stage}',
     intro: 'One moment in the life of {name}. Press Play to keep watching, or drag the timeline.',
@@ -430,6 +451,9 @@ export const en: Dict = {
     analyticsOptIn: 'Turn statistics back on',
     analyticsOptedOut: 'Statistics are off in this browser.',
     analyticsOptedIn: 'Statistics are on in this browser.',
+    communityTitle: 'Anonymous votes',
+    communityBody:
+      'At the end of every flower page and guide there is a one-tap question. When you scroll to it, the page loads the current answer counts. When you answer, your browser sends the answer with a random code it made up itself and keeps in its own storage (localStorage), so you can change or take back your answer later. We keep no name, email, account or IP address, and the code is used for nothing else. Answers are stored in Supabase, a database service. Like any web server, Supabase sees your IP address in its technical logs. No cookies are set.',
     analyticsDisabledSite: 'This site has no statistics configured yet, so page views are not counted.',
     accessibilityTitle: 'Accessibility',
     accessibilityBody:

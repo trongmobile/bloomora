@@ -121,6 +121,7 @@ if (files.map(rel).filter((r) => /^art\/moments\/[^/]+\/[^/]+\.svg$/.test(r)).le
 // ------------------------------------------------------------------ per-page checks
 const canonicalSeen = new Map();
 let goatPages = 0;
+const pollPages = [];
 const indexable = [];
 const quiet = [];
 
@@ -217,6 +218,7 @@ for (const file of htmlFiles) {
   const gcTags = html.match(/<script[^>]*data-goatcounter=/g) ?? [];
   if (gc.length > 1 || gcTags.length > 1) fail(where, `GoatCounter script present ${Math.max(gc.length, gcTags.length)}× (expected ≤1)`);
   if (gcTags.length === 1) goatPages += 1;
+  if (/<div[^>]*\sdata-poll[\s>]/.test(html)) pollPages.push(where);
 
   // Base path: root-relative links must carry the base when the site lives under a sub-path.
   if (base) {
@@ -234,6 +236,31 @@ for (const file of htmlFiles) {
 
 if (goatPages > 0 && goatPages !== htmlFiles.length) {
   fail('analytics', `GoatCounter is on ${goatPages} of ${htmlFiles.length} pages — it should be on all or none`);
+}
+
+// ------------------------------------------------------------------ community votes (Supabase, docs/COMMUNITY.md)
+// A poll on every species page and guide, or on none, and nowhere else.
+if (pollPages.length > 0) {
+  const expected = htmlFiles.map(rel).filter((r) => /^(vi|en)\/(flowers|learn)\/[^/]+\/index\.html$/.test(r));
+  const have = new Set(pollPages);
+  const missing = expected.filter((r) => !have.has(r));
+  const extra = pollPages.filter((r) => !expected.includes(r));
+  if (missing.length) fail('community', `poll missing on ${missing.length} page(s), e.g. ${missing[0]}`);
+  if (extra.length) fail('community', `poll on an unexpected page: ${extra[0]}`);
+}
+// Only the publishable or anon key may ever be published; a secret one gives full database access.
+for (const file of files.filter((f) => /\.(html|js|mjs|json|txt)$/.test(f))) {
+  const text = read(file);
+  if (text.includes('sb_secret_')) fail(rel(file), 'contains a Supabase secret key (sb_secret_…)');
+  for (const m of text.matchAll(/eyJ[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+/g)) {
+    let role;
+    try {
+      role = JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8')).role;
+    } catch {
+      continue;
+    }
+    if (role && role !== 'anon') fail(rel(file), `contains a Supabase "${role}" key; only the anon or publishable key may be public`);
+  }
 }
 
 // ------------------------------------------------------------------ sitemap

@@ -724,3 +724,45 @@
     margin-bottom: 3mm;
   }
 }
+
+/* ---- Anonymous votes (CommunityPoll) ---------------------------------- */
+/* The slot stays in the layout with no height while the panel waits for its counts. */
+.poll {
+  max-width: 46rem;
+  margin-block: var(--space-7) 0;
+}
+.poll[hidden] {
+  display: none;
+}
+.poll__title {
+  margin: 0 0 var(--space-3);
+}
+.poll__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.poll__choices[aria-busy='true'] {
+  cursor: progress;
+}
+.poll__choice[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.poll__counts {
+  margin: var(--space-4) 0 0;
+  font-weight: 600;
+}
+.poll__status {
+  margin: var(--space-2) 0 0;
+}
+.poll__status:empty {
+  display: none;
+}
+.poll__note {
+  margin: var(--space-3) 0 0;
+}
+@media print {
+  .poll-slot {
+    display: none;
+  }
+}

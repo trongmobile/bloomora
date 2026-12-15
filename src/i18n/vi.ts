@@ -331,6 +331,27 @@ export const vi = {
     vs: '{a} và {b}',
     compareWith: 'So sánh {name} với một loài khác',
   },
+  community: {
+    flowerTitle: 'Bạn đã từng trồng loài này chưa?',
+    articleTitle: 'Bài này có giúp ích cho bạn không?',
+    choices: {
+      grown: 'Rồi, và đã thấy nở',
+      trying: 'Chưa, mình muốn thử',
+      helpful: 'Có ích',
+    },
+    counts: {
+      grown: { one: '{n} người đã trồng và thấy nở', other: '{n} người đã trồng và thấy nở' },
+      trying: { one: '{n} người muốn thử', other: '{n} người muốn thử' },
+      helpful: { one: '{n} người thấy bài này có ích', other: '{n} người thấy bài này có ích' },
+    },
+    emptyFlower: 'Chưa ai trả lời. Bạn trả lời đầu tiên nhé?',
+    emptyArticle: 'Chưa ai thả tim cho bài này. Bạn là người đầu tiên nhé?',
+    thanks: 'Cảm ơn bạn! Muốn rút lại thì bấm lại vào lựa chọn của mình.',
+    removed: 'Đã rút lại câu trả lời của bạn.',
+    failed: 'Chưa gửi được. Bạn thử lại sau ít phút nhé.',
+    note: 'Ẩn danh: không tài khoản, không tên, không email.',
+    noteLink: 'Dữ liệu được lưu thế nào?',
+  },
   moment: {
     metaTitle: '{flower}: {stage}',
     intro: 'Một khoảnh khắc trong vòng đời của {name}. Bấm Phát để xem tiếp, hoặc kéo thanh thời gian.',
@@ -437,6 +458,9 @@ export const vi = {
     analyticsOptedOut: 'Thống kê đang tắt trên trình duyệt này.',
     analyticsOptedIn: 'Thống kê đang bật trên trình duyệt này.',
     analyticsDisabledSite: 'Trang này hiện chưa cấu hình thống kê nên không đếm lượt xem.',
+    communityTitle: 'Bình chọn ẩn danh',
+    communityBody:
+      'Cuối mỗi trang loài hoa và mỗi bài viết có một câu hỏi trả lời bằng một chạm. Khi bạn lướt tới đó, trang tải số lượt trả lời hiện có. Khi bạn bấm chọn, trình duyệt gửi câu trả lời kèm một mã ngẫu nhiên do chính nó tạo ra và giữ trong bộ nhớ của trình duyệt (localStorage), để sau này bạn đổi hoặc rút lại được. Chúng tôi không lưu tên, email, tài khoản hay địa chỉ IP, và không dùng mã này vào việc gì khác. Câu trả lời được lưu trên Supabase, một dịch vụ cơ sở dữ liệu. Như mọi máy chủ web, Supabase thấy địa chỉ IP của bạn trong nhật ký kỹ thuật của họ. Không có cookie nào được đặt.',
     accessibilityTitle: 'Khả năng truy cập',
     accessibilityBody:
       'Giao diện hướng đến WCAG 2.2 AA: điều khiển bằng bàn phím, vùng chạm tối thiểu 44 px, tôn trọng tùy chọn giảm chuyển động và giảm độ trong suốt. Nếu bạn gặp trở ngại, hãy báo cho chúng tôi qua trang mã nguồn.',

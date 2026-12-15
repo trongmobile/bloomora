@@ -60,13 +60,19 @@ jobs:
         env:
           PUBLIC_GOATCOUNTER_CODE: ${{ vars.PUBLIC_GOATCOUNTER_CODE }}
           PUBLIC_GSC_VERIFICATION: ${{ vars.PUBLIC_GSC_VERIFICATION }}
+          PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
 
       - run: npx playwright install --with-deps chromium
 
-      # Must see the same PUBLIC_GOATCOUNTER_CODE the dist/ was built with (the analytics specs branch on it).
+      # Must see the same PUBLIC_GOATCOUNTER_CODE and Supabase URL the dist/ was built with (the
+      # analytics and community specs branch on them). The community specs answer every database
+      # call themselves, so e2e never writes to the real project.
       - run: npm run test:e2e
         env:
           PUBLIC_GOATCOUNTER_CODE: ${{ vars.PUBLIC_GOATCOUNTER_CODE }}
+          PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Upload Playwright report
         if: failure()

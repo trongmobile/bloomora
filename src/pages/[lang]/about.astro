@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import { resolveAnalyticsConfig } from '../../config/analytics';
+import { communityConfig } from '../../config/community';
 import GlassButton from '../../components/design-system/GlassButton.astro';
 import GlassSurface from '../../components/design-system/GlassSurface.astro';
 import Breadcrumbs from '../../components/site/Breadcrumbs.astro';
@@ -19,6 +20,7 @@ const dict = getDict(lang);
 const a = dict.about;
 const registry = await getRegistry();
 const analytics = resolveAnalyticsConfig(import.meta.env);
+const community = communityConfig();
 const ctx = { site: Astro.site ?? 'https://bloomora.example', base: import.meta.env.BASE_URL };
 const crumbs = [
   { name: dict.nav.home, path: routes.home(lang) },
@@ -65,6 +67,14 @@ const crumbs = [
             )
           }
         </GlassSurface>
+        {
+          community.enabled && (
+            <GlassSurface class="panel" id="community">
+              <h2 class="t-heading">{a.communityTitle}</h2>
+              <p>{a.communityBody}</p>
+            </GlassSurface>
+          )
+        }
         <GlassSurface class="panel"><h2 class="t-heading">{a.accessibilityTitle}</h2><p>{a.accessibilityBody}</p></GlassSurface>
       </div>
     </div>

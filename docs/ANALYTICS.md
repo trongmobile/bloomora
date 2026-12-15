@@ -42,6 +42,8 @@ data-goatcounter-click="click/flower/<id>" data-goatcounter-title="<tên tiếng
 
 ## Từ chối theo dõi (opt-out)
 
+Bình chọn ẩn danh (Supabase, [COMMUNITY.md](COMMUNITY.md)) không phải analytics: nó chỉ ghi khi người đọc tự bấm chọn, và nút opt-out dưới đây không áp dụng cho nó.
+
 Trang **Giới thiệu / About** có nút opt-out. Nút ghi `localStorage.skipgc = 't'`, đúng cơ chế GoatCounter hỗ trợ, và script của GoatCounter sẽ không gửi gì từ trình duyệt đó. Bấm lần nữa để bật lại. Bạn cũng có thể tự tắt cho chính mình bằng cách chạy `localStorage.skipgc = 't'` trong console.
 
 ## Kiểm tra

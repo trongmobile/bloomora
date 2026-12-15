@@ -2,7 +2,7 @@
 
 Website tĩnh song ngữ (Tiếng Việt / English) giúp khám phá vòng đời của hoa qua time-lapse minh họa 9 giai đoạn, từ hạt giống đến lúc tàn. Giao diện theo phong cách **Botanical Liquid Glass**.
 
-- Không backend, không database, không đăng nhập. Website không gọi API AI khi chạy; chỉ workflow thêm hoa hàng tuần dùng Gemini lúc soạn nội dung ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
+- Không backend riêng, không đăng nhập. Thứ duy nhất được lưu ở máy chủ là bình chọn ẩn danh, và chỉ khi bạn bật nó (Supabase, [docs/COMMUNITY.md](docs/COMMUNITY.md)). Website không gọi API AI khi chạy; chỉ workflow thêm hoa hàng tuần dùng Gemini lúc soạn nội dung ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
 - Astro 6 (SSG) + TypeScript. React chỉ dùng cho trình phát time-lapse (island).
 - CSS variables + SVG animation. Font tự host (Be Vietnam Pro, Newsreader).
 - Kiểm thử: Vitest (unit, jsdom) và Playwright (e2e, axe a11y).
@@ -44,7 +44,7 @@ npm run preview
 | `npm run test:e2e:base`               | Build với `BASE_PATH=/bloomora/` rồi chạy e2e (mô phỏng project site)                                                           |
 | `npm run verify`                      | Kiểm tra lại `dist/` (canonical, sitemap, OG, hreflang, base path…)                                                             |
 
-Playwright cố định `locale: en-US` và `timezoneId: UTC` (trong `playwright.config.ts`) để kết quả không phụ thuộc máy chạy. Test nào cần người dùng Việt Nam thì tự đặt locale riêng.
+Lệnh chạy e2e phải thấy đúng các biến `PUBLIC_GOATCOUNTER_CODE` và `PUBLIC_SUPABASE_*` mà bản build đã dùng, vì một số spec rẽ nhánh theo chúng. Playwright cố định `locale: en-US` và `timezoneId: UTC` (trong `playwright.config.ts`) để kết quả không phụ thuộc máy chạy. Test nào cần người dùng Việt Nam thì tự đặt locale riêng.
 
 ## Cấu trúc thư mục
 
@@ -54,6 +54,7 @@ Playwright cố định `locale: en-US` và `timezoneId: UTC` (trong `playwright
 assets/og-fonts/               font .woff dùng để vẽ chữ trong ảnh OG (chuyển thành path)
 docs/                          tài liệu (xem bên dưới)
 public/                        favicon.svg; og-image.png, og/, apple-touch-icon.png được sinh khi build
+supabase/migrations/           SQL tạo bảng và hàm cho bình chọn ẩn danh (chạy một lần trong Supabase)
 scripts/                       generate-og.ts, render-clips.ts, add-flowers.ts, lib/ (text-path, gemini, flower-gen…), verify-build.mjs
 src/
   config/        site.ts (hằng số), analytics.ts (đọc env GoatCounter)
@@ -63,10 +64,11 @@ src/
   lib/           logic thuần: url, seo, jsonld, sitemap, filter, search-index, routes,
                  art/ (SVG theo từng loài), timelapse/ (timeline, keyframes, reducer của player),
                  clip/ (bố cục khung 9:16 dùng chung cho clip, thẻ ảnh, thẻ quiz và thẻ đếm ngược), quiz, planner,
-                 ics (file lịch), compare, daily (hoa hôm nay), reading (bài đọc gợi ý), lang-hint, moment, embed
+                 ics (file lịch), compare, daily (hoa hôm nay), reading (bài đọc gợi ý), lang-hint, community (bình chọn),
+                 moment, embed
   components/    design-system/ (Glass*), site/, seo/, analytics/, timelapse/ (React)
   scripts/       JS phía client nhỏ: theme, menu, share, toast, bộ lọc, opt-out analytics, quiz, planner, so sánh,
-                 hoa hôm nay, gợi ý bản tiếng Việt, embed, thẻ in
+                 hoa hôm nay, gợi ý bản tiếng Việt, bình chọn, embed, thẻ in
   styles/        tokens, glass, base, layout, components, timelapse
   pages/         /, /[lang]/..., 404, vi/sitemap.xml, robots.txt
 tests/unit, tests/e2e
@@ -91,6 +93,7 @@ Chi tiết cách dùng và đo lường nằm ở [docs/GROWTH.md](docs/GROWTH.m
 - **Trắc nghiệm** `/<lang>/quiz/`: "Bạn đang ở giai đoạn nào của đời hoa?", 7 câu + chọn hoa, kết quả là trang tĩnh `/<lang>/quiz/result/<giai đoạn>/` (noindex, có ảnh OG) cùng thẻ kết quả PNG 9:16 và nút _Sao chép lời mời_ (một câu mời kèm link, dán thẳng vào Zalo hay Messenger). Chỉ mang tính giải trí.
 - **Lịch gieo – nở** `/<lang>/planner/`: chọn loài và ngày bắt đầu để xem khoảng thời gian nở ước tính, đặt mốc (Tết, Valentine, 8/3, 20/10, 20/11 hoặc ngày tùy chọn) để biết hạn bắt đầu. Liên kết chia sẻ giữ nguyên lựa chọn (`?f=&s=&g=`). Nút _Thêm nhắc nhở vào lịch_ tải về file `.ics` (ngày bắt đầu, hạn chắc kịp, hạn cuối, khoảng nở sớm nhất – muộn nhất), và khi có mốc thì _Tạo thiệp đếm ngược_ cho ra ảnh 9:16 "Còn N ngày" kèm lời nhắn tùy ý.
 - **So sánh hai loài** `/<lang>/compare/?a=<loài>&b=<loài>`: hai time-lapse chạy trên cùng một trục ngày thật, nên thấy ngay loài nào nở trước và nhanh hơn bao nhiêu lần. Có trục "dễ so" (log) và "đúng tỉ lệ", kéo được, đổi chỗ, và vài cặp gợi ý. Trang loài và trang lớp học có link sang đây.
+- **Bình chọn ẩn danh** (tùy chọn, cần Supabase): cuối mỗi trang loài có câu "Bạn đã từng trồng loài này chưa?", cuối mỗi bài viết có nút thả tim. Không tài khoản, không cookie, bản vi và en dùng chung số đếm. Tắt cho tới khi đặt `PUBLIC_SUPABASE_URL` và `PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Cách bật: [docs/COMMUNITY.md](docs/COMMUNITY.md).
 - **Nhúng và lớp học**: mỗi trang loài có mã iframe (`/<lang>/embed/<loài>/`, noindex, nhận `?theme=light|dark`), trang `/<lang>/classroom/` cho giáo viên, và thẻ chín giai đoạn in được `/<lang>/classroom/cards/<loài>/` (có chế độ ẩn tên để chơi sắp xếp).
 
 ## Giới hạn đã biết

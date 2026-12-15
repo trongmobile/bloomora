@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_GOATCOUNTER_CODE?: string;
   readonly PUBLIC_ANALYTICS_ENABLED?: string;
   readonly PUBLIC_GSC_VERIFICATION?: string;
+  readonly PUBLIC_SUPABASE_URL?: string;
+  readonly PUBLIC_SUPABASE_PUBLISHABLE_KEY?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;

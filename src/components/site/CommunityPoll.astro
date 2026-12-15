@@ -1,0 +1,75 @@
+---
+import { communityConfig } from '../../config/community';
+import type { Lang } from '../../data/types';
+import { getDict } from '../../i18n';
+import { VOTE_CHOICES, voteTarget, type VoteKind } from '../../lib/community';
+import { href } from '../../lib/href';
+import { routes } from '../../lib/routes';
+import GlassSurface from '../design-system/GlassSurface.astro';
+
+/**
+ * A one-tap anonymous question: "have you grown this?" on species pages, a heart on guides.
+ * Answers live in Supabase (docs/COMMUNITY.md). Nothing is rendered unless the build has a
+ * Supabase URL and publishable key. The panel stays hidden until the counts have loaded, so a
+ * blocked or paused database leaves no broken widget behind; scripts/community.ts does the rest.
+ */
+interface Props {
+  lang: Lang;
+  kind: VoteKind;
+  /** Species id or guide translation key: the same for both languages, so they share counts. */
+  id: string;
+  class?: string;
+}
+const { lang, kind, id, class: className } = Astro.props;
+const cfg = communityConfig();
+const c = getDict(lang).community;
+const target = voteTarget(kind, id);
+const choices = VOTE_CHOICES[kind];
+const titleId = `poll-title-${kind}`;
+const config = cfg.enabled
+  ? {
+      url: cfg.url,
+      key: cfg.key,
+      lang,
+      counts: Object.fromEntries(choices.map((ch) => [ch, c.counts[ch]])),
+      empty: kind === 'flower' ? c.emptyFlower : c.emptyArticle,
+      thanks: c.thanks,
+      removed: c.removed,
+      failed: c.failed,
+    }
+  : null;
+---
+
+{
+  config && (
+    <div class:list={['poll-slot', className]} data-poll data-target={target} data-kind={kind} data-config={JSON.stringify(config)}>
+      <GlassSurface as="section" tier="standard" class="panel poll" aria-labelledby={titleId} data-poll-panel hidden>
+        <h2 id={titleId} class="t-subheading poll__title">
+          {kind === 'flower' ? c.flowerTitle : c.articleTitle}
+        </h2>
+        <div class="poll__choices" role="group" aria-labelledby={titleId}>
+          {choices.map((ch) => (
+            <button type="button" class="btn poll__choice" data-choice={ch} aria-pressed="false">
+              {ch === 'helpful' && (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20s-7-4.4-9.2-8.6C1.4 8.6 3 5 6.4 5c2 0 3.3 1.1 4.1 2.4l1.5 2 1.5-2C14.3 6.1 15.6 5 17.6 5 21 5 22.6 8.6 21.2 11.4 19 15.6 12 20 12 20z" />
+                </svg>
+              )}
+              <span>{c.choices[ch]}</span>
+            </button>
+          ))}
+        </div>
+        <p class="poll__counts" data-poll-counts />
+        <p class="muted t-small poll__status" data-poll-status role="status" aria-live="polite" />
+        <p class="muted t-small poll__note">
+          {c.note}{' '}<a href={href(`${routes.about(lang)}#community`)}>{c.noteLink}</a>
+        </p>
+      </GlassSurface>
+    </div>
+  )
+}
+
+<script>
+  import { initPolls } from '../../scripts/community';
+  initPolls();
+</script>

@@ -16,8 +16,9 @@ Workflow: `.github/workflows/deploy.yml`.
 | `CUSTOM_DOMAIN` | Dùng domain riêng, vd. `hoa.example.com` (không có `https://`). |
 | `PUBLIC_GOATCOUNTER_CODE` | Muốn bật analytics (xem [ANALYTICS.md](ANALYTICS.md)). |
 | `PUBLIC_GSC_VERIFICATION` | Xác minh Google Search Console bằng thẻ HTML. |
+| `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Muốn bật bình chọn ẩn danh (xem [COMMUNITY.md](COMMUNITY.md)). Key là *publishable key*, công khai theo thiết kế, nên để ở Variables. |
 
-Triển khai không cần secret nào và không có khóa API. Ngoại lệ duy nhất là workflow thêm hoa hàng tuần (`weekly-flowers.yml`), cần secret `GEMINI_API_KEY`; xem [AUTOMATION.md](AUTOMATION.md).
+Triển khai không cần secret nào. Publishable key của Supabase nằm trong HTML công khai nên không phải secret; build sẽ dừng nếu bạn lỡ đặt secret key vào đó. Ngoại lệ duy nhất là workflow thêm hoa hàng tuần (`weekly-flowers.yml`), cần secret `GEMINI_API_KEY`; xem [AUTOMATION.md](AUTOMATION.md).
 
 ## SITE_URL và BASE_PATH được tính thế nào
 
