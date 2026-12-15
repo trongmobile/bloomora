@@ -60,6 +60,7 @@ export function buildPageRegistry(flowers: readonly FlowerData[], articles: read
     pages.push(
       { key: 'quiz', lang, path: routes.quiz(lang), lastmod: CONTENT_UPDATED, changefreq: 'monthly', priority: 0.8 },
       { key: 'planner', lang, path: routes.planner(lang), lastmod: CONTENT_UPDATED, changefreq: 'monthly', priority: 0.8 },
+      { key: 'compare', lang, path: routes.compare(lang), lastmod: CONTENT_UPDATED, changefreq: 'monthly', priority: 0.7 },
       { key: 'classroom', lang, path: routes.classroom(lang), lastmod: CONTENT_UPDATED, changefreq: 'monthly', priority: 0.6 },
     );
     for (const stage of STAGE_IDS) {

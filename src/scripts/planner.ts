@@ -1,19 +1,27 @@
-import type { Lang } from '../data/types';
+import type { FlowerVisual, Lang } from '../data/types';
 import { fmt } from '../i18n';
+import { countdownStory, countdownTitle } from '../lib/clip/countdown';
+import { brandAddress } from '../lib/clip/frame';
+import { downloadFile } from '../lib/download';
+import { buildIcs } from '../lib/ics';
 import {
   addDays,
   checkGoal,
+  daysBetween,
   isIso,
   localIso,
   nextOccurrence,
   parsePlannerQuery,
   planBloom,
+  plannerReminders,
   serializePlannerQuery,
   type GoalFit,
   type Iso,
   type PlannerState,
+  type ReminderText,
 } from '../lib/planner';
 import { formatDayRange } from '../lib/duration';
+import { showToast } from './toast';
 
 interface FlowerEntry {
   id: string;
@@ -22,6 +30,7 @@ interface FlowerEntry {
   days: [number, number];
   confidence: 'moderate' | 'low';
   startNote: string;
+  visual: FlowerVisual;
 }
 interface OccasionEntry {
   id: string;
@@ -50,10 +59,16 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, te
 export interface PlannerDeps {
   /** Today's date; injectable so tests do not depend on the clock. */
   today: () => Iso;
+  /** The moment a calendar file is made (its DTSTAMP). */
+  now?: () => Date;
+  /** Hands a finished file to the visitor; a download by default. */
+  save?: (file: File) => void;
 }
 
 /** The interactive calculator: reads inputs, shows the bloom window and, with a goal, whether it is in time. */
 export function initPlanner(root: ParentNode = document, deps: PlannerDeps = { today: () => localIso() }): void {
+  const now = deps.now ?? (() => new Date());
+  const save = deps.save ?? downloadFile;
   const box = root.querySelector<HTMLElement>('[data-planner]');
   if (!box?.dataset.config) return;
   const cfg = JSON.parse(box.dataset.config) as Config;
@@ -66,6 +81,12 @@ export function initPlanner(root: ParentNode = document, deps: PlannerDeps = { t
   const out = box.querySelector<HTMLElement>('[data-planner-result]');
   const share = box.querySelector<HTMLElement>('[data-share]');
   const table = root.querySelector<HTMLElement>('[data-planner-table]');
+  const actions = box.querySelector<HTMLElement>('[data-planner-actions]');
+  const icsBtn = box.querySelector<HTMLButtonElement>('[data-planner-ics]');
+  const cardBox = box.querySelector<HTMLElement>('[data-planner-card-box]');
+  const cardBtn = box.querySelector<HTMLButtonElement>('[data-planner-card]');
+  const cardMsg = box.querySelector<HTMLInputElement>('[data-planner-card-msg]');
+  const note = box.querySelector<HTMLElement>('[data-planner-note]');
   if (!flowerSel || !startIn || !goalSel || !customWrap || !goalDateIn || !out) return;
 
   const today = deps.today();
@@ -97,6 +118,28 @@ export function initPlanner(root: ParentNode = document, deps: PlannerDeps = { t
   };
 
   const fitLabel = (fit: GoalFit): string => (fit === 'ready' ? L.fitReady! : fit === 'maybe' ? L.fitMaybe! : L.fitLate!);
+  const currentFlower = (): FlowerEntry => cfg.flowers.find((f) => f.id === state.flower) ?? cfg.flowers[0]!;
+  const shareUrl = (): string => `${cfg.url}${serializePlannerQuery(state, { flower: cfg.defaultFlower, today })}`;
+
+  const reminders = () => {
+    const flower = currentFlower();
+    const goal = resolveGoal();
+    return plannerReminders({
+      flower: { id: flower.id, name: flower.name, daysToBloom: flower.days },
+      start: state.start,
+      goal: goal && goal !== 'missing' ? goal : undefined,
+      today,
+      url: shareUrl(),
+      text: L as unknown as ReminderText,
+      show,
+    });
+  };
+
+  /** The goal, when it is a real date that has not passed yet: only then is a countdown card worth making. */
+  const countdownGoal = (): { date: Iso; name: string } | undefined => {
+    const goal = resolveGoal();
+    return goal && goal !== 'missing' && goal.date >= today ? goal : undefined;
+  };
 
   const render = (): void => {
     const flower = cfg.flowers.find((f) => f.id === state.flower) ?? cfg.flowers[0]!;
@@ -159,6 +202,11 @@ export function initPlanner(root: ParentNode = document, deps: PlannerDeps = { t
       });
     }
 
+    if (actions) actions.hidden = false;
+    if (icsBtn) icsBtn.disabled = reminders().length === 0;
+    if (cardBox) cardBox.hidden = !countdownGoal();
+    if (note) note.textContent = '';
+
     // Keep the address and the share box in step, so a copied link reopens exactly this result.
     const query = serializePlannerQuery(state, { flower: cfg.defaultFlower, today });
     try {
@@ -186,8 +234,65 @@ export function initPlanner(root: ParentNode = document, deps: PlannerDeps = { t
     render();
   };
 
-  box.addEventListener('input', read);
-  box.addEventListener('change', read);
+  // The card message is not part of the plan: typing in it must not redraw (and re-announce) the result.
+  const onEdit = (e: Event): void => {
+    if (e.target === cardMsg) return;
+    read();
+  };
+  box.addEventListener('input', onEdit);
+  box.addEventListener('change', onEdit);
+
+  icsBtn?.addEventListener('click', () => {
+    const events = reminders();
+    if (events.length === 0) {
+      if (note) note.textContent = L.icsEmpty!;
+      return;
+    }
+    const flower = currentFlower();
+    const ics = buildIcs({ name: fmt(L.icsCalendarName!, { name: flower.name }), events, now: now(), domain: new URL(cfg.url).host });
+    save(new File([ics], `bloomora-${flower.id}-${state.start}.ics`, { type: 'text/calendar;charset=utf-8' }));
+    if (note) note.textContent = L.icsSaved!;
+    showToast(L.icsSaved!);
+  });
+
+  cardBtn?.addEventListener('click', async () => {
+    const goal = countdownGoal();
+    if (!goal) return;
+    const flower = currentFlower();
+    const plan = planBloom({ daysToBloom: flower.days }, state.start);
+    const title = countdownTitle(daysBetween(today, goal.date), L as unknown as { cardDays: string; cardOneDay: string; cardToday: string });
+    if (!title) return;
+    const span = daysBetween(state.start, goal.date);
+    const message = cardMsg?.value.trim() ?? '';
+    cardBtn.disabled = true;
+    if (note) note.textContent = '';
+    try {
+      // Loaded on demand: the illustration code and the canvas renderer are only needed for the card.
+      const [art, keyframes, b] = await Promise.all([import('../lib/art'), import('../lib/timelapse/keyframes'), import('../lib/clip/browser')]);
+      const input = countdownStory({
+        kicker: fmt(L.cardKicker!, { goal: goal.name }),
+        title,
+        subtitle: message || show(goal.date),
+        headline: flower.name,
+        detail: fmt(L.cardDetail!, { from: show(plan.earliest), to: show(plan.latest) }),
+        artInner: art.renderFlowerInner(flower.visual, keyframes.bioStateForStage('full-bloom', 0.6), { idPrefix: 'card' }),
+        // Only once growing has begun: a bar stuck at zero (start today or later) says nothing.
+        elapsed: span > 0 && state.start < today ? Math.min(1, daysBetween(state.start, today) / span) : undefined,
+        disclaimer: L.cardDisclaimer!,
+        brandUrl: brandAddress(cfg.url),
+        tint: flower.visual.palette.petal,
+      });
+      await b.loadStoryFonts(`${input.kicker} ${input.title} ${input.subtitle} ${input.headline} ${input.detail} ${input.disclaimer} ${input.watermark}`);
+      const blob = await b.renderStill(b.layoutStory(input));
+      const file = new File([blob], `bloomora-countdown-${flower.id}-${goal.date}.png`, { type: 'image/png' });
+      const result = await b.shareOrDownload(file, { title: input.title, text: input.kicker });
+      if (note && result !== 'cancelled') note.textContent = L.cardSaved!;
+    } catch {
+      if (note) note.textContent = L.cardFailed!;
+    } finally {
+      cardBtn.disabled = false;
+    }
+  });
   box.querySelector('form')?.addEventListener('submit', (e) => e.preventDefault());
   writeControls();
   render();

@@ -1,0 +1,61 @@
+---
+import { FLOWERS } from '../../data';
+import type { Lang } from '../../data/types';
+import { fmt, getDict } from '../../i18n';
+import { dailyPick } from '../../lib/daily';
+import { href } from '../../lib/href';
+import { localIso } from '../../lib/planner';
+import { routes } from '../../lib/routes';
+import GlassSurface from '../design-system/GlassSurface.astro';
+
+/**
+ * "Today's flower": one species and one fun fact a day, a small reason to come back. The HTML
+ * holds the build day's pick (so it reads fine without JavaScript); scripts/daily-flower.ts
+ * re-picks for the visitor's own date. Facts come from the species data, with their sources.
+ */
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const dict = getDict(lang);
+const h = dict.home;
+const built = localIso();
+const flowers = FLOWERS.map((f) => ({
+  id: f.id,
+  name: f.text[lang].name,
+  href: href(routes.flower(lang, f.slugs[lang])),
+  art: href(routes.art(f.id)),
+  facts: f.text[lang].facts,
+}));
+const pick = dailyPick(built, flowers.map((f) => ({ id: f.id, facts: f.facts.length })));
+const flower = flowers.find((f) => f.id === pick.id)!;
+const shownDate = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${built}T12:00:00Z`));
+const config = { lang, built, cta: h.dailyCta, flowers };
+---
+
+<section class="section section--tight" aria-labelledby="daily-title">
+  <div class="container">
+    <GlassSurface as="article" tier="standard" class="daily" data-daily data-daily-id={flower.id} data-config={JSON.stringify(config)}>
+      <a class="daily__art" href={flower.href} data-daily-art tabindex="-1" aria-hidden="true">
+        <img data-daily-img src={flower.art} alt="" width="800" height="600" decoding="async" loading="lazy" />
+      </a>
+      <div class="daily__body">
+        <h2 id="daily-title" class="t-eyebrow daily__title">
+          {h.dailyTitle} · <time data-daily-date datetime={built}>{shownDate}</time>
+        </h2>
+        <p class="daily__name"><a data-daily-name href={flower.href}>{flower.name}</a></p>
+        <p class="daily__label">{h.dailyFact}</p>
+        <p class="daily__fact" data-daily-fact>{flower.facts[pick.fact]}</p>
+        <p class="daily__actions">
+          <a class="btn btn--sm" data-daily-cta href={flower.href}>{fmt(h.dailyCta, { name: flower.name })}</a>
+          <span class="muted t-small">{h.dailyNote}</span>
+        </p>
+      </div>
+    </GlassSurface>
+  </div>
+</section>
+
+<script>
+  import { initDailyFlower } from '../../scripts/daily-flower';
+  initDailyFlower();
+</script>

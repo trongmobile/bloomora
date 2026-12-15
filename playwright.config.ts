@@ -25,7 +25,14 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure' },
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    trace: 'retain-on-failure',
+    // Pinned so results do not depend on the machine: English pages offer Vietnamese to browsers
+    // in Viet Nam's time zone (lib/lang-hint.ts), which would otherwise change every local run there.
+    locale: 'en-US',
+    timezoneId: 'UTC',
+  },
   projects,
   webServer: {
     // Serves the production build in dist/ (run `npm run build:only` first).

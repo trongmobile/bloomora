@@ -82,6 +82,7 @@ for (const lang of ['vi', 'en']) {
     `${lang}/about/index.html`,
     `${lang}/quiz/index.html`,
     `${lang}/planner/index.html`,
+    `${lang}/compare/index.html`,
     `${lang}/classroom/index.html`,
   ]) {
     if (!existsSync(join(DIST, p))) fail(p, 'missing page');

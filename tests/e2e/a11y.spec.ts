@@ -13,6 +13,8 @@ const PAGES = [
   '/vi/quiz/',
   '/en/quiz/result/bud-development/?f=rose',
   '/en/planner/?f=marigold&g=tet',
+  '/en/compare/',
+  '/vi/compare/?a=tulip&b=lotus',
   '/vi/classroom/',
   '/en/flowers/lotus/moment/blooming/',
   '/vi/embed/hoa-sen/',
@@ -53,4 +55,14 @@ test('focus is visible on keyboard navigation', async ({ page }) => {
     return { width: parseFloat(s.outlineWidth), style: s.outlineStyle, shadow: s.boxShadow };
   });
   expect(outline.style !== 'none' && outline.width >= 2 ? true : outline.shadow !== 'none').toBe(true);
+});
+
+test.describe('the Vietnamese suggestion banner', () => {
+  test.use({ locale: 'vi-VN' });
+  test('passes axe while it is showing', async ({ page }) => {
+    await page.goto(url('/en/flowers/rose/'));
+    await expect(page.locator('[data-lang-hint]')).toBeVisible();
+    const results = await new AxeBuilder({ page }).include('[data-lang-hint]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
 });

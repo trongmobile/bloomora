@@ -14,6 +14,7 @@ export const routes = {
   quiz: (lang: Lang) => `/${lang}/quiz/`,
   quizResult: (lang: Lang, stage: StageId) => `/${lang}/quiz/result/${stage}/`,
   planner: (lang: Lang) => `/${lang}/planner/`,
+  compare: (lang: Lang) => `/${lang}/compare/`,
   classroom: (lang: Lang) => `/${lang}/classroom/`,
   cards: (lang: Lang, slug: string) => `/${lang}/classroom/cards/${slug}/`,
   embed: (lang: Lang, slug: string) => `/${lang}/embed/${slug}/`,

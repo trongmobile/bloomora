@@ -16,6 +16,9 @@ import {
   type StoryFrame,
   type StoryInput,
 } from './frame';
+import { downloadFile } from '../download';
+
+export { downloadFile };
 
 const FONTS: Record<FontFace, { style: 'normal' | 'italic'; weight: number; family: string }> = {
   serif: { style: 'normal', weight: 500, family: "'Newsreader', Georgia, 'Times New Roman', serif" },
@@ -277,16 +280,6 @@ export async function recordClip(opts: RecordOptions): Promise<{ blob: Blob; mim
   return { blob: new Blob(chunks, { type: type.mime.split(';')[0] }), mime: type.mime, ext: type.ext };
 }
 
-export function downloadFile(file: File): void {
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = file.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 /** Opens the system share sheet with the file when the device can; otherwise downloads it. */
 export async function shareOrDownload(file: File, meta: { title: string; text?: string }): Promise<'shared' | 'downloaded' | 'cancelled'> {

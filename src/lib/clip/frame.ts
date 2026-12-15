@@ -203,3 +203,8 @@ export function clipProgress(tSec: number, durationSec: number, holdStart = 0.5,
   const p = (tSec - holdStart) / run;
   return p <= 0 ? 0 : p >= 1 ? 1 : p;
 }
+
+/** "https://host/base/vi/flowers/x/" -> "host/base/vi/flowers/x" */
+export function brandAddress(url: string): string {
+  return url.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+}

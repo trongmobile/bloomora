@@ -296,11 +296,12 @@ test.describe('navigation to the new pages', () => {
     await expect(page.locator('.site-footer').getByRole('link', { name: 'For classrooms' })).toBeVisible();
   });
 
-  test('the home page promotes the three tools', async ({ page }) => {
+  test('the home page promotes the four tools', async ({ page }) => {
     await page.goto(url('/vi/'));
     const tools = page.locator('#tools-title');
     await expect(tools).toBeVisible();
     const section = page.locator('section[aria-labelledby="tools-title"]');
-    await expect(section.locator('a')).toHaveCount(3);
+    await expect(section.locator('a')).toHaveCount(4);
+    await expect(section.getByRole('link', { name: 'Loài nào nở nhanh hơn?' })).toHaveAttribute('href', new RegExp('/vi/compare/$'));
   });
 });

@@ -44,6 +44,8 @@ npm run preview
 | `npm run test:e2e:base`               | Build với `BASE_PATH=/bloomora/` rồi chạy e2e (mô phỏng project site)                                                           |
 | `npm run verify`                      | Kiểm tra lại `dist/` (canonical, sitemap, OG, hreflang, base path…)                                                             |
 
+Playwright cố định `locale: en-US` và `timezoneId: UTC` (trong `playwright.config.ts`) để kết quả không phụ thuộc máy chạy. Test nào cần người dùng Việt Nam thì tự đặt locale riêng.
+
 ## Cấu trúc thư mục
 
 ```
@@ -60,9 +62,11 @@ src/
   i18n/          từ điển vi / en
   lib/           logic thuần: url, seo, jsonld, sitemap, filter, search-index, routes,
                  art/ (SVG theo từng loài), timelapse/ (timeline, keyframes, reducer của player),
-                 clip/ (bố cục khung 9:16 dùng chung cho clip, thẻ ảnh và thẻ quiz), quiz, planner, moment, embed
+                 clip/ (bố cục khung 9:16 dùng chung cho clip, thẻ ảnh, thẻ quiz và thẻ đếm ngược), quiz, planner,
+                 ics (file lịch), compare, daily (hoa hôm nay), reading (bài đọc gợi ý), lang-hint, moment, embed
   components/    design-system/ (Glass*), site/, seo/, analytics/, timelapse/ (React)
-  scripts/       JS phía client nhỏ: theme, menu, share, toast, bộ lọc, opt-out analytics, quiz, planner, embed, thẻ in
+  scripts/       JS phía client nhỏ: theme, menu, share, toast, bộ lọc, opt-out analytics, quiz, planner, so sánh,
+                 hoa hôm nay, gợi ý bản tiếng Việt, embed, thẻ in
   styles/        tokens, glass, base, layout, components, timelapse
   pages/         /, /[lang]/..., 404, vi/sitemap.xml, robots.txt
 tests/unit, tests/e2e
@@ -72,9 +76,10 @@ Dữ liệu, UI, engine animation, SEO, analytics và script OG nằm ở các m
 
 ## Tính năng
 
-- **Trang chủ**, **danh sách hoa** (tìm kiếm theo tên vi/en/khoa học, lọc nhóm/màu/mùa/thời gian nở, trạng thái rỗng/lỗi, "xem thêm"), **chi tiết loài** (9 giai đoạn, chăm sóc, sự thật, nguồn, loài liên quan, breadcrumb, chia sẻ, OG riêng), **bài viết** học thuật nhẹ, trang **giới thiệu**.
+- **Trang chủ** (có khối **Hoa hôm nay**: mỗi ngày một loài và một sự thật có nguồn, chọn theo ngày trên máy người xem, ai vào cùng ngày cũng thấy cùng một loài), **danh sách hoa** (tìm kiếm theo tên vi/en/khoa học, lọc nhóm/màu/mùa/thời gian nở, trạng thái rỗng/lỗi, "xem thêm"), **chi tiết loài** (9 giai đoạn, chăm sóc, sự thật, nguồn, loài liên quan, breadcrumb, chia sẻ, OG riêng), **bài viết** học thuật nhẹ, trang **giới thiệu**.
 - **Trình phát time-lapse**: phát/tạm dừng, bắt đầu lại, thanh thời gian kéo được, giai đoạn trước/sau, tốc độ 0.5/1/2/4/8x, phần trăm, tên giai đoạn, thời gian tham chiếu, toàn màn hình, bàn phím + cảm ứng. Một interface cho 3 loại media: ảnh theo giai đoạn, SVG (mặc định) và video lazy-load có fallback.
-- **i18n thật**: nội dung vi và en được viết riêng cho từng loài/bài, `hreflang` vi/en/x-default.
+- **Bài đọc tiếp** ngay dưới player trên trang loài: hai bài liên quan nhất (bài có nhắc tới loài đó được ưu tiên, không có thì lấy bài hướng dẫn theo nhóm cây).
+- **i18n thật**: nội dung vi và en được viết riêng cho từng loài/bài, `hreflang` vi/en/x-default. Nút đổi ngôn ngữ ghi đủ "Tiếng Việt" / "English" khi có chỗ. Trên trang /en/, người dùng có trình duyệt tiếng Việt hoặc múi giờ Việt Nam thấy một dải gợi ý đọc bản tiếng Việt; bấm đóng thì không hiện lại (lưu trong `localStorage`, không cookie).
 - **Giao diện**: sáng/tối không nháy (script inline trong `<head>`), 4 tầng kính, fallback khi không có `backdrop-filter`, khi bật _reduced transparency_ hoặc thiết bị yếu; tôn trọng `prefers-reduced-motion`; mục tiêu chạm ≥ 44px; font tiếng Việt đầy đủ dấu.
 
 ### Để người ta chia sẻ và dùng lại
@@ -83,8 +88,9 @@ Chi tiết cách dùng và đo lường nằm ở [docs/GROWTH.md](docs/GROWTH.m
 
 - **Lưu và chia sẻ khoảnh khắc**: trong player có _Chia sẻ khoảnh khắc này_ (link tới trang riêng của giai đoạn đang xem, có ảnh OG riêng), _Lưu ảnh dọc_ (PNG 1080×1920) và _Tạo clip dọc_ (video 9:16 ghi ngay trong trình duyệt, MP4 hoặc WebM tùy trình duyệt). Mọi thứ chạy trên máy người dùng, không tải lên đâu cả.
 - **Deep link theo giai đoạn**: `…/flowers/<loài>/?stage=<giai đoạn>#timelapse` và trang `…/flowers/<loài>/moment/<giai đoạn>/` (noindex, có ảnh OG theo loài + giai đoạn + ngôn ngữ).
-- **Trắc nghiệm** `/<lang>/quiz/`: "Bạn đang ở giai đoạn nào của đời hoa?", 7 câu + chọn hoa, kết quả là trang tĩnh `/<lang>/quiz/result/<giai đoạn>/` (noindex, có ảnh OG) cùng thẻ kết quả PNG 9:16. Chỉ mang tính giải trí.
-- **Lịch gieo – nở** `/<lang>/planner/`: chọn loài và ngày bắt đầu để xem khoảng thời gian nở ước tính, đặt mốc (Tết, Valentine, 8/3, 20/10, 20/11 hoặc ngày tùy chọn) để biết hạn bắt đầu. Liên kết chia sẻ giữ nguyên lựa chọn (`?f=&s=&g=`).
+- **Trắc nghiệm** `/<lang>/quiz/`: "Bạn đang ở giai đoạn nào của đời hoa?", 7 câu + chọn hoa, kết quả là trang tĩnh `/<lang>/quiz/result/<giai đoạn>/` (noindex, có ảnh OG) cùng thẻ kết quả PNG 9:16 và nút _Sao chép lời mời_ (một câu mời kèm link, dán thẳng vào Zalo hay Messenger). Chỉ mang tính giải trí.
+- **Lịch gieo – nở** `/<lang>/planner/`: chọn loài và ngày bắt đầu để xem khoảng thời gian nở ước tính, đặt mốc (Tết, Valentine, 8/3, 20/10, 20/11 hoặc ngày tùy chọn) để biết hạn bắt đầu. Liên kết chia sẻ giữ nguyên lựa chọn (`?f=&s=&g=`). Nút _Thêm nhắc nhở vào lịch_ tải về file `.ics` (ngày bắt đầu, hạn chắc kịp, hạn cuối, khoảng nở sớm nhất – muộn nhất), và khi có mốc thì _Tạo thiệp đếm ngược_ cho ra ảnh 9:16 "Còn N ngày" kèm lời nhắn tùy ý.
+- **So sánh hai loài** `/<lang>/compare/?a=<loài>&b=<loài>`: hai time-lapse chạy trên cùng một trục ngày thật, nên thấy ngay loài nào nở trước và nhanh hơn bao nhiêu lần. Có trục "dễ so" (log) và "đúng tỉ lệ", kéo được, đổi chỗ, và vài cặp gợi ý. Trang loài và trang lớp học có link sang đây.
 - **Nhúng và lớp học**: mỗi trang loài có mã iframe (`/<lang>/embed/<loài>/`, noindex, nhận `?theme=light|dark`), trang `/<lang>/classroom/` cho giáo viên, và thẻ chín giai đoạn in được `/<lang>/classroom/cards/<loài>/` (có chế độ ẩn tên để chơi sắp xếp).
 
 ## Giới hạn đã biết

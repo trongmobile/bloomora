@@ -6,6 +6,7 @@ import ArticleCard from '../../components/site/ArticleCard.astro';
 import FlowerGrid from '../../components/site/FlowerGrid.astro';
 import FlowerPlayer from '../../components/site/FlowerPlayer.astro';
 import HomeHero from '../../components/site/HomeHero.astro';
+import DailyFlower from '../../components/site/DailyFlower.astro';
 import StageStrip from '../../components/site/StageStrip.astro';
 import { COLOR_SWATCH, COLORS, GROUPS, SEASONS } from '../../data/taxonomy';
 import { FLOWERS, getFlower } from '../../data';
@@ -42,6 +43,7 @@ const listHref = (query: string) => href(`${routes.flowers(lang)}?${query}`);
   jsonLd={[websiteLd(ctx, lang, dict.site.homeDescription)]}
 >
   <HomeHero lang={lang} />
+  <DailyFlower lang={lang} />
 
   <section class="section section--tight" aria-labelledby="featured-title">
     <div class="container">
@@ -67,6 +69,7 @@ const listHref = (query: string) => href(`${routes.flowers(lang)}?${query}`);
           [
             { title: dict.home.toolQuizTitle, body: dict.home.toolQuizBody, path: routes.quiz(lang) },
             { title: dict.home.toolPlannerTitle, body: dict.home.toolPlannerBody, path: routes.planner(lang) },
+            { title: dict.home.toolCompareTitle, body: dict.home.toolCompareBody, path: routes.compare(lang) },
             { title: dict.home.toolClassroomTitle, body: dict.home.toolClassroomBody, path: routes.classroom(lang) },
           ].map((tool, i) => (
             <li class="rise" style={`--i:${i}`}>

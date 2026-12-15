@@ -7,16 +7,19 @@ import FlowerGrid from '../../../components/site/FlowerGrid.astro';
 import EmbedCode from '../../../components/site/EmbedCode.astro';
 import FlowerPlayer from '../../../components/site/FlowerPlayer.astro';
 import ShareActions from '../../../components/site/ShareActions.astro';
+import ArticleCard from '../../../components/site/ArticleCard.astro';
 import { FLOWERS, relatedFlowers } from '../../../data';
 import { LANGS, type FlowerData, type Lang } from '../../../data/types';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import { getDict } from '../../../i18n';
+import { fmt, getDict } from '../../../i18n';
 import { CONTENT_UPDATED } from '../../../config/site';
 import { formatDayRange } from '../../../lib/duration';
 import { alternatesFor } from '../../../lib/pages';
 import { getArticles, getRegistry, articleSlug } from '../../../lib/content';
 import { href } from '../../../lib/href';
 import { articleLd, breadcrumbLd } from '../../../lib/jsonld';
+import { PINNED_READING, pickReading } from '../../../lib/reading';
+import { compareQuery, contrastFor } from '../../../lib/compare';
 import { routes } from '../../../lib/routes';
 import { absoluteUrl } from '../../../lib/url';
 
@@ -40,7 +43,11 @@ const crumbs = [
 ];
 const title = `${text.name} (${flower.scientificName}) — ${dict.detail.metaTitleSuffix}`;
 const related = relatedFlowers(flower);
-const mentioned = (await getArticles(lang)).filter((a) => a.data.relatedFlowers.includes(flower.id));
+// Guides about this species (or its kind of plant): the best ones sit under the player, the rest further down.
+const reading = pickReading(flower, (await getArticles(lang)).map((a) => ({ ...a.data, entry: a }))).map((r) => r.entry);
+const pinned = reading.slice(0, PINNED_READING);
+const mentioned = reading.slice(PINNED_READING);
+const compareHref = href(`${routes.compare(lang)}${compareQuery({ a: flower.id, b: contrastFor(flower) }, { a: '', b: '' })}`);
 const care = [
   [dict.detail.careLight, text.care.light],
   [dict.detail.careWater, text.care.water],
@@ -95,6 +102,22 @@ const otherNames = (text.aliases ?? []).join(', ');
     <section class="section section--tight container" id="timelapse" aria-labelledby="player-title">
       <h2 id="player-title" class="visually-hidden">{dict.detail.playerTitle}</h2>
       <FlowerPlayer flower={flower} lang={lang} eager />
+      <p class="compare-link">
+        <a href={compareHref}>{fmt(dict.compare.compareWith, { name: text.name })} →</a>
+      </p>
+      {
+        pinned.length > 0 && (
+          <aside class="reading-next" aria-labelledby="reading-next-title">
+            <div class="section__head">
+              <h2 id="reading-next-title" class="t-subheading">{dict.detail.readNextTitle}</h2>
+              <p class="muted">{dict.detail.readNextLead}</p>
+            </div>
+            <ul class="grid">
+              {pinned.map((a, i) => <ArticleCard article={a} lang={lang} index={i} />)}
+            </ul>
+          </aside>
+        )
+      }
       <EmbedCode flower={flower} lang={lang} />
     </section>
 

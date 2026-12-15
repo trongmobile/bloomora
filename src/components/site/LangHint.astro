@@ -1,0 +1,34 @@
+---
+import type { Alternate } from '../../lib/pages';
+import { getDict } from '../../i18n';
+import { href } from '../../lib/href';
+
+/**
+ * "This page is in Vietnamese too", shown on English pages by scripts/lang-hint.ts when the
+ * browser language or time zone points to Viet Nam. Written in Vietnamese, since that is who
+ * it is for. Fixed to the bottom of the screen, so revealing it never shifts the page.
+ */
+interface Props {
+  alternates?: Alternate[];
+}
+const target = Astro.props.alternates?.find((a) => a.hreflang === 'vi')?.path;
+const t = getDict('vi').langHint;
+---
+
+{
+  target && (
+    <aside class="lang-hint glass" data-tier="elevated" data-lang-hint lang="vi" aria-label={t.label} hidden>
+      <p>{t.text}</p>
+      <div class="lang-hint__actions">
+        <a class="btn btn--primary btn--sm" href={href(target)} hreflang="vi" data-lang-switch="vi">
+          {t.action}
+        </a>
+        <button type="button" class="btn btn--ghost btn--icon" data-lang-hint-close aria-label={t.close} title={t.close}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
+      </div>
+    </aside>
+  )
+}

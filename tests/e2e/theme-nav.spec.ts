@@ -256,6 +256,10 @@ test.describe('responsive layout', () => {
     '/vi/flowers/hoa-sen/moment/blooming/',
     '/en/classroom/cards/sunflower/',
     '/vi/embed/hoa-sen/',
+    '/vi/',
+    '/vi/compare/',
+    '/en/compare/?a=tulip&b=lotus',
+    '/en/flowers/tulip/',
   ]) {
     test(`no horizontal scrolling at 320px on ${path}`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 700 });
@@ -265,15 +269,18 @@ test.describe('responsive layout', () => {
     });
   }
 
-  test('the header still fits between the phone menu and the full navigation (1000 px, 900 px)', async ({ page }) => {
-    for (const width of [1000, 900, 820]) {
-      await page.setViewportSize({ width, height: 700 });
-      await page.goto(url('/vi/'));
-      const { scroll, client } = await page.evaluate(() => {
-        const inner = document.querySelector('.site-header__inner')!;
-        return { scroll: inner.scrollWidth, client: inner.clientWidth };
-      });
-      expect(scroll, `header overflows at ${width}px`).toBeLessThanOrEqual(client + 1);
+  test('the header still fits between the phone menu and the full navigation (1200, 1000, 900, 820, 480 px)', async ({ page }) => {
+    // The language link shows the full language name at some of these widths (layout.css).
+    for (const path of ['/vi/', '/en/']) {
+      for (const width of [1200, 1000, 900, 820, 480]) {
+        await page.setViewportSize({ width, height: 700 });
+        await page.goto(url(path));
+        const { scroll, client } = await page.evaluate(() => {
+          const inner = document.querySelector('.site-header__inner')!;
+          return { scroll: inner.scrollWidth, client: inner.clientWidth };
+        });
+        expect(scroll, `header overflows at ${width}px on ${path}`).toBeLessThanOrEqual(client + 1);
+      }
     }
   });
 });

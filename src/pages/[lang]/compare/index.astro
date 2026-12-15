@@ -1,0 +1,226 @@
+---
+import type { GetStaticPaths } from 'astro';
+import GlassSurface from '../../../components/design-system/GlassSurface.astro';
+import Breadcrumbs from '../../../components/site/Breadcrumbs.astro';
+import ShareActions from '../../../components/site/ShareActions.astro';
+import { FLOWERS, getFlower } from '../../../data';
+import { LANGS, type FlowerData, type Lang } from '../../../data/types';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { fmt, getDict } from '../../../i18n';
+import { SUGGESTED_PAIRS, compareQuery, dayAt, dayTrack, describeMatchup, matchup, progressAtDay, uAt, type ComparePair } from '../../../lib/compare';
+import { formatDayRange, formatDays } from '../../../lib/duration';
+import { alternatesFor } from '../../../lib/pages';
+import { getRegistry } from '../../../lib/content';
+import { href } from '../../../lib/href';
+import { breadcrumbLd } from '../../../lib/jsonld';
+import { routes } from '../../../lib/routes';
+import { positionAt } from '../../../lib/timelapse/timeline';
+import { absoluteUrl } from '../../../lib/url';
+
+export const getStaticPaths = (() => LANGS.map((lang) => ({ params: { lang } }))) satisfies GetStaticPaths;
+
+const lang = Astro.params.lang as Lang;
+const dict = getDict(lang);
+const c = dict.compare;
+const registry = await getRegistry();
+const site = Astro.site ?? 'https://bloomora.example';
+const base = import.meta.env.BASE_URL;
+const ctx = { site, base };
+const canonical = absoluteUrl(site, base, routes.compare(lang));
+const crumbs = [
+  { name: dict.nav.home, path: routes.home(lang) },
+  { name: c.title, path: routes.compare(lang) },
+];
+
+const defaults: ComparePair = { a: 'sunflower', b: 'cherry-blossom' };
+const stageNames = (f: FlowerData) => f.stages.map((s) => f.text[lang].stages[s.id]?.name ?? dict.stageNames[s.id]);
+const flowers = FLOWERS.map((f) => ({
+  id: f.id,
+  name: f.text[lang].name,
+  href: href(routes.flower(lang, f.slugs[lang])),
+  alt: f.text[lang].altText,
+  visual: f.visual,
+  stages: f.stages,
+  stageNames: stageNames(f),
+  daysToBloom: f.daysToBloom,
+  bloom: fmt(c.toBloom, { range: formatDayRange(f.daysToBloom, lang) }),
+}));
+
+// The page opens on the telling moment: the faster species in full bloom, the other still growing.
+const side = (id: string) => {
+  const flower = getFlower(id)!;
+  return { id, flower, name: flower.text[lang].name, track: dayTrack(flower.stages), daysToBloom: flower.daysToBloom, stageNames: stageNames(flower) };
+};
+const A = side(defaults.a);
+const B = side(defaults.b);
+const span = Math.max(A.track.total, B.track.total);
+const u = uAt(matchup(A, B).day, span, 'log');
+const day = dayAt(u, span, 'log');
+const initial = (['a', 'b'] as const).map((key) => {
+  const s = key === 'a' ? A : B;
+  const pos = positionAt(s.track.timeline, progressAtDay(s.track, day));
+  return {
+    side: key,
+    flower: s.flower,
+    stageId: pos.segment.id,
+    stageLine: `${fmt(c.stageOf, { n: pos.index + 1, total: s.track.timeline.segments.length })} · ${s.stageNames[pos.index]}`,
+  };
+});
+const insight = describeMatchup(A, B, c, lang);
+
+const config = {
+  lang,
+  defaults,
+  url: canonical,
+  artBase: href('/art/moments/'),
+  labels: c,
+  flowers,
+};
+const pairName = (id: string) => getFlower(id)!.text[lang].name;
+---
+
+<BaseLayout
+  lang={lang}
+  title={c.metaTitle}
+  rawTitle
+  description={c.metaDescription}
+  path={routes.compare(lang)}
+  alternates={alternatesFor(registry, 'compare')}
+  jsonLd={[breadcrumbLd(ctx, crumbs)]}
+>
+  <section class="section section--tight">
+    <div class="container">
+      <Breadcrumbs lang={lang} items={crumbs} />
+      <h1>{c.title}</h1>
+      <p class="lead">{c.lead}</p>
+      <noscript><p class="muted">{c.noscript}</p></noscript>
+
+      <GlassSurface
+        as="section"
+        tier="elevated"
+        class="compare"
+        aria-label={fmt(c.region, { a: A.name, b: B.name })}
+        data-compare
+        data-config={JSON.stringify(config)}
+      >
+        <form class="compare__pick" aria-label={c.formLabel}>
+          <div class="field">
+            <label for="cmp-a">{c.first}</label>
+            <select class="input" id="cmp-a" data-compare-select="a">
+              {FLOWERS.map((f) => <option value={f.id} selected={f.id === defaults.a}>{f.text[lang].name}</option>)}
+            </select>
+          </div>
+          <button type="button" class="btn btn--icon compare__swap" data-compare-swap aria-label={c.swap} title={c.swap}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"></path>
+            </svg>
+          </button>
+          <div class="field">
+            <label for="cmp-b">{c.second}</label>
+            <select class="input" id="cmp-b" data-compare-select="b">
+              {FLOWERS.map((f) => <option value={f.id} selected={f.id === defaults.b}>{f.text[lang].name}</option>)}
+            </select>
+          </div>
+        </form>
+
+        <p class="compare__insight" data-compare-insight>{insight}</p>
+
+        <div class="compare__sides">
+          {
+            initial.map((s) => (
+              <figure class="compare__side" data-compare-side={s.side}>
+                <div class="compare__stage">
+                  <img
+                    class="tl__poster"
+                    data-compare-poster
+                    src={href(routes.artMoment(s.flower.id, s.stageId))}
+                    alt={s.flower.text[lang].altText}
+                    width="800"
+                    height="600"
+                    decoding="async"
+                  />
+                  <!-- Drawn live by scripts/compare.ts, which then hides the poster. -->
+                  <span class="compare__live" data-compare-live-art hidden>
+                    <svg class="tl__art" data-compare-art viewBox="0 0 800 600" role="img" aria-label={s.flower.text[lang].altText}></svg>
+                  </span>
+                </div>
+                <figcaption>
+                  <a class="compare__name" data-compare-name href={href(routes.flower(lang, s.flower.slugs[lang]))}>
+                    {s.flower.text[lang].name}
+                  </a>
+                  <span class="compare__stage-line" data-compare-stage>{s.stageLine}</span>
+                  <span class="muted t-small" data-compare-bloom>{fmt(c.toBloom, { range: formatDayRange(s.flower.daysToBloom, lang) })}</span>
+                </figcaption>
+              </figure>
+            ))
+          }
+        </div>
+
+        <div class="compare__controls">
+          <div class="compare__buttons">
+            <button type="button" class="btn btn--primary btn--icon" data-compare-play aria-label={c.play} title={c.play} disabled>
+              <span class="compare__icon" data-icon="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg></span>
+              <span class="compare__icon" data-icon="pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"></path></svg></span>
+            </button>
+            <button type="button" class="btn btn--icon" data-compare-restart aria-label={c.restart} title={c.restart} disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"></path>
+              </svg>
+            </button>
+          </div>
+          <input
+            class="compare__scrub"
+            type="range"
+            min="0"
+            max="1000"
+            step="1"
+            value={Math.round(u * 1000)}
+            aria-label={c.timeline}
+            data-compare-scrub
+            disabled
+          />
+          <output class="compare__day" data-compare-day>
+            <strong>{fmt(c.day, { n: Math.round(day) })}</strong>
+            <span class="muted">{fmt(c.dayApprox, { human: formatDays(day, lang) })}</span>
+          </output>
+        </div>
+
+        <div class="compare__scale" role="group" aria-label={c.scale}>
+          <span class="muted t-small" aria-hidden="true">{c.scale}:</span>
+          <button type="button" class="btn btn--sm" data-compare-scale="log" aria-pressed="true" disabled>{c.scaleLog}</button>
+          <button type="button" class="btn btn--sm" data-compare-scale="linear" aria-pressed="false" disabled>{c.scaleLinear}</button>
+          <p class="muted t-small" data-compare-scale-hint>{c.scaleLogHint}</p>
+        </div>
+
+        <div class="tl__notes">
+          <p>{dict.player.illustrative}</p>
+          <p>{c.midNote}</p>
+        </div>
+        <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-compare-live></p>
+      </GlassSurface>
+
+      <ShareActions lang={lang} url={canonical} title={`${c.title} | Bloomora`} text={c.lead} data-compare-share />
+
+      <section class="section section--tight" aria-labelledby="pairs-title">
+        <h2 id="pairs-title">{c.pairsTitle}</h2>
+        <p class="muted">{c.pairsLead}</p>
+        <ul class="cluster compare__pairs">
+          {
+            SUGGESTED_PAIRS.map(([a, b]) => (
+              <li>
+                <a class="chip" href={href(`${routes.compare(lang)}${compareQuery({ a, b }, { a: '', b: '' })}`)}>
+                  {fmt(c.vs, { a: pairName(a), b: pairName(b) })}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+  </section>
+
+  <script>
+    import { initCompare } from '../../../scripts/compare';
+    initCompare();
+  </script>
+</BaseLayout>

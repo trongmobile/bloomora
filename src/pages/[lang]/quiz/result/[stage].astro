@@ -58,7 +58,9 @@ const config = {
   disclaimer: q.disclaimer,
   msgSaved: q.cardSaved,
   msgFailed: q.cardFailed,
-  msgCopied: q.linkCopied,
+  msgCopyFailed: dict.share.failed,
+  invite: fmt(q.inviteText, { title: result.title }),
+  msgInvite: q.inviteCopied,
   defaultFlower: showcase.id,
   flowers: FLOWERS.map((f) => ({
     id: f.id,
@@ -107,7 +109,9 @@ const config = {
 
         <div class="cluster quiz-result__actions">
           <GlassButton variant="primary" data-save-card>{q.saveCard}</GlassButton>
-          <GlassButton data-share-result>{q.shareResult}</GlassButton>
+          <!-- Shown only where the system share sheet exists; the invite button works everywhere. -->
+          <GlassButton data-share-result hidden>{q.shareResult}</GlassButton>
+          <GlassButton data-copy-invite>{q.copyInvite}</GlassButton>
           <GlassButton href={href(routes.quiz(lang))}>{q.retake}</GlassButton>
         </div>
         <p class="muted t-small" role="status" aria-live="polite" data-result-note></p>

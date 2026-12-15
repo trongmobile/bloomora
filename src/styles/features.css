@@ -249,6 +249,34 @@
 .planner__fit--late {
   color: var(--danger);
 }
+.planner__actions {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.planner__actions[hidden] {
+  display: none;
+}
+.planner__actions > * {
+  margin: 0;
+}
+.planner__action {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.planner__action[hidden] {
+  display: none;
+}
+.planner__action > p {
+  margin: 0;
+}
+.planner__action .field {
+  width: min(100%, 26rem);
+}
+.planner__actions [data-planner-note]:empty {
+  display: none;
+}
 .planner__table {
   width: 100%;
   border-collapse: collapse;
@@ -270,6 +298,138 @@
 }
 .planner__table tr.is-selected {
   background: var(--leaf-soft);
+}
+
+/* ---- Compare two species (pages/[lang]/compare) -------------------------- */
+.compare {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-5) 0;
+  padding: var(--space-5);
+}
+.compare__pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: end;
+}
+.compare__insight {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+}
+.compare__sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.compare__side {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.compare__stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--stage-bg-top), var(--stage-bg-bottom));
+}
+.compare__stage > * {
+  position: absolute;
+  inset: 0;
+}
+.compare__stage > [hidden] {
+  display: none;
+}
+.compare__live {
+  display: block;
+}
+.compare__icon {
+  display: inline-flex;
+}
+.compare__icon[hidden] {
+  display: none;
+}
+.compare__side figcaption {
+  display: grid;
+  gap: var(--space-1);
+}
+.compare__name {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+}
+.compare__stage-line {
+  font-weight: 600;
+}
+.compare__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.compare__buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+.compare__scrub {
+  flex: 1 1 14rem;
+  min-height: var(--tap);
+  accent-color: var(--accent);
+}
+.compare__day {
+  display: grid;
+  min-width: 8rem;
+  text-align: right;
+  font-size: var(--text-sm);
+}
+.compare__day strong {
+  font-size: var(--text-lg);
+}
+.compare__scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.compare__scale p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.compare .tl__notes {
+  margin: 0;
+}
+.compare__pairs {
+  padding: 0;
+  list-style: none;
+}
+.compare__pairs li {
+  margin: 0;
+}
+@media (max-width: 40rem) {
+  .compare {
+    padding: var(--space-4);
+  }
+  .compare__pick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare__swap {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+  .compare__sides {
+    gap: var(--space-2);
+  }
+  .compare__name {
+    font-size: var(--text-lg);
+  }
+  .compare__day {
+    min-width: 0;
+    margin-left: auto;
+  }
 }
 
 /* ---- Share landing page ("moment") ------------------------------------ */
@@ -312,6 +472,91 @@
 }
 
 /* ---- Embed ------------------------------------------------------------- */
+/* ---- Home: today's flower (DailyFlower.astro) ---------------------------- */
+.daily {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+  padding: var(--space-4);
+}
+.daily__art {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--stage-bg-top), var(--stage-bg-bottom));
+}
+.daily__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.daily__body > * {
+  margin: 0;
+}
+.daily__body > * + * {
+  margin-top: var(--space-2);
+}
+.daily__title {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: var(--leading-body);
+}
+.daily__name {
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+}
+.daily__name a {
+  color: inherit;
+  text-decoration: none;
+}
+.daily__name a:hover {
+  color: var(--accent);
+}
+.daily__label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.daily__fact {
+  max-width: 44rem;
+}
+.daily__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-2);
+}
+@media (max-width: 40rem) {
+  .daily {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .daily__art {
+    max-width: 18rem;
+  }
+}
+
+/* ---- Link from a species' player to the comparison ---------------------- */
+.compare-link {
+  margin: var(--space-4) 0 0;
+  font-weight: 600;
+}
+
+/* ---- Guides pinned under a species' player ------------------------------ */
+.reading-next {
+  margin-top: var(--space-6);
+}
+.reading-next .section__head {
+  margin-bottom: var(--space-4);
+}
+.reading-next h2 {
+  margin-bottom: var(--space-2);
+}
+
 .embed-code {
   margin-top: var(--space-4);
   padding: var(--space-3) var(--space-5);

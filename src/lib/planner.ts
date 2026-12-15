@@ -4,6 +4,8 @@
  * estimated [min, max] range, so every answer is a window, never a single promised date.
  */
 import type { Occasion } from '../data/occasions';
+import { fmt } from '../i18n';
+import type { IcsEvent } from './ics';
 
 export type Iso = string;
 
@@ -115,4 +117,56 @@ export function serializePlannerQuery(state: PlannerState, defaults: { flower: s
   if (state.goal !== 'none') q.set('g', state.goal);
   const s = q.toString();
   return s ? `?${s}` : '';
+}
+
+/** Wording of the calendar reminders; "{name}", "{goal}", "{from}", "{to}" and "{url}" are filled in. */
+export interface ReminderText {
+  icsStart: string;
+  icsSafe: string;
+  icsLast: string;
+  icsEarliest: string;
+  icsLatest: string;
+  icsGoal: string;
+  icsDescription: string;
+}
+
+export interface ReminderInput {
+  flower: { id: string; name: string; daysToBloom: readonly [number, number] };
+  start: Iso;
+  goal?: { date: Iso; name: string };
+  /** Dates before this are left out: a reminder for a day that has passed is noise. */
+  today: Iso;
+  /** Link back to this plan, written into every event. */
+  url: string;
+  text: ReminderText;
+  /** Formats a date for the event text, in the visitor's language. */
+  show: (iso: Iso) => string;
+}
+
+/**
+ * The reminders a plan is worth: the start date, with a goal the two start deadlines and the
+ * goal itself, and the estimated bloom window. Only today and later, in date order.
+ */
+export function plannerReminders(input: ReminderInput): IcsEvent[] {
+  const { flower, start, goal, today, url, text, show } = input;
+  const plan = planBloom(flower, start);
+  const values = { name: flower.name, goal: goal?.name ?? '', from: show(plan.earliest), to: show(plan.latest), url };
+  const description = fmt(text.icsDescription, values);
+  const id = `${flower.id}-${start}`;
+  const events: IcsEvent[] = [{ uid: `${id}-start`, date: start, summary: fmt(text.icsStart, values), description, url, remind: true }];
+  if (goal) {
+    const res = checkGoal(flower, start, goal.date);
+    const g = `${id}-${goal.date}`;
+    events.push({ uid: `${g}-safe`, date: res.startSafe, summary: fmt(text.icsSafe, values), description, url, remind: true });
+    if (res.startLast !== res.startSafe) {
+      events.push({ uid: `${g}-last`, date: res.startLast, summary: fmt(text.icsLast, values), description, url, remind: true });
+    }
+    events.push({ uid: `${g}-goal`, date: goal.date, summary: fmt(text.icsGoal, values), description, url });
+  }
+  events.push({ uid: `${id}-earliest`, date: plan.earliest, summary: fmt(text.icsEarliest, values), description, url, remind: true });
+  if (plan.latest !== plan.earliest) {
+    events.push({ uid: `${id}-latest`, date: plan.latest, summary: fmt(text.icsLatest, values), description, url });
+  }
+  // Stable sort keeps the order above for events on the same day.
+  return events.filter((e) => e.date >= today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }

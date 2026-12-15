@@ -174,7 +174,7 @@ describe('page registry, sitemap and robots', () => {
     expect(lotus.map((p) => p.path)).toEqual(['/vi/flowers/hoa-sen/moment/blooming/', '/en/flowers/lotus/moment/blooming/']);
     expect(alternatesFor(registry, 'moment:lotus:blooming').map((a) => a.hreflang)).toEqual(['vi', 'en', 'x-default']);
     // The three tool pages are real, indexable pages in both languages.
-    for (const key of ['quiz', 'planner', 'classroom']) expect(registry.filter((p) => p.key === key && p.indexable !== false)).toHaveLength(2);
+    for (const key of ['quiz', 'planner', 'compare', 'classroom']) expect(registry.filter((p) => p.key === key && p.indexable !== false)).toHaveLength(2);
   });
 
   it('points robots.txt at the sitemap and does not block the site', () => {

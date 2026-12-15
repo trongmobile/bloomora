@@ -34,7 +34,10 @@ interface Config {
   disclaimer: string;
   msgSaved: string;
   msgFailed: string;
-  msgCopied: string;
+  msgCopyFailed: string;
+  /** "I got … What about you?" — sent with the link. */
+  invite: string;
+  msgInvite: string;
   defaultFlower: string;
   flowers: FlowerEntry[];
 }
@@ -68,16 +71,22 @@ export function initQuizResult(root: ParentNode = document): void {
   }
 
   const shareUrl = `${cfg.url}${resultQuery(flower.id)}`;
-  box.querySelector('[data-share-result]')?.addEventListener('click', async () => {
-    if (typeof navigator.share === 'function') {
+  // A bare link gets ignored in a chat; a line in the sender's voice gets the friend to tap it.
+  const inviteText = `${cfg.invite} ${shareUrl}`;
+  const shareBtn = box.querySelector<HTMLButtonElement>('[data-share-result]');
+  if (shareBtn && typeof navigator.share === 'function') {
+    shareBtn.hidden = false;
+    shareBtn.addEventListener('click', async () => {
       try {
-        await navigator.share({ title: cfg.title, text: cfg.kicker, url: shareUrl });
-        return;
+        await navigator.share({ title: cfg.title, text: cfg.invite, url: shareUrl });
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (await copyText(inviteText)) showToast(cfg.msgInvite);
       }
-    }
-    if (await copyText(shareUrl)) showToast(cfg.msgCopied);
+    });
+  }
+  box.querySelector('[data-copy-invite]')?.addEventListener('click', async () => {
+    showToast((await copyText(inviteText)) ? cfg.msgInvite : cfg.msgCopyFailed);
   });
 
   const saveBtn = box.querySelector<HTMLButtonElement>('[data-save-card]');

@@ -1,5 +1,6 @@
 ---
 import type { GetStaticPaths } from 'astro';
+import GlassButton from '../../../components/design-system/GlassButton.astro';
 import GlassSurface from '../../../components/design-system/GlassSurface.astro';
 import Breadcrumbs from '../../../components/site/Breadcrumbs.astro';
 import ShareActions from '../../../components/site/ShareActions.astro';
@@ -44,6 +45,7 @@ const config = {
     days: f.daysToBloom,
     confidence: f.confidence,
     startNote: f.text[lang].startNote,
+    visual: f.visual,
   })),
   occasions: OCCASIONS.map((o) => ({ id: o.id, name: o.name[lang], fixed: o.fixed, dates: o.dates })),
 };
@@ -93,7 +95,31 @@ const config = {
         </GlassSurface>
 
         <div class="planner__result" data-planner-result role="status" aria-live="polite"></div>
-        <ShareActions lang={lang} url={canonical} title={`${p.title} | Bloomora`} text={p.lead} data-planner-share />
+
+        <!-- Revealed by scripts/planner.ts: every action here needs JavaScript. -->
+        <GlassSurface as="section" tier="subtle" class="panel planner__actions" aria-labelledby="planner-actions-title" data-planner-actions hidden>
+          <h2 id="planner-actions-title" class="t-subheading">{p.actionsLabel}</h2>
+          <div class="planner__action">
+            <GlassButton variant="primary" data-planner-ics aria-describedby="pl-ics-hint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+                <path d="M16 3v4M8 3v4M3 10h18M12 14v4M10 16h4"></path>
+              </svg>
+              {p.icsButton}
+            </GlassButton>
+            <p class="muted t-small" id="pl-ics-hint">{p.icsHint}</p>
+          </div>
+          <div class="planner__action" data-planner-card-box hidden>
+            <div class="field">
+              <label for="pl-card-msg">{p.cardMessage}</label>
+              <input class="input" id="pl-card-msg" type="text" maxlength="60" autocomplete="off" placeholder={p.cardMessagePlaceholder} data-planner-card-msg />
+            </div>
+            <GlassButton data-planner-card aria-describedby="pl-card-hint">{p.cardButton}</GlassButton>
+            <p class="muted t-small" id="pl-card-hint">{p.cardHint}</p>
+          </div>
+          <p class="muted t-small" role="status" aria-live="polite" data-planner-note></p>
+          <ShareActions lang={lang} url={canonical} title={`${p.title} | Bloomora`} text={p.lead} data-planner-share />
+        </GlassSurface>
       </div>
     </div>
   </section>

@@ -4,6 +4,7 @@ import { initCards } from '../../src/scripts/cards';
 import { initEmbedCode } from '../../src/scripts/embed-code';
 import { initPlanner } from '../../src/scripts/planner';
 import { initQuiz } from '../../src/scripts/quiz';
+import { initQuizResult } from '../../src/scripts/quiz-result';
 import { getDict } from '../../src/i18n';
 import { FLOWERS } from '../../src/data';
 import { OCCASIONS } from '../../src/data/occasions';
@@ -109,10 +110,12 @@ describe('planner script', () => {
     url: 'https://flowers.example.com/vi/planner/',
     labels: dict.planner,
     levels: dict.taxonomy.confidence,
-    flowers: FLOWERS.map((f) => ({ id: f.id, name: f.text.vi.name, href: `/vi/flowers/${f.slugs.vi}/`, days: f.daysToBloom, confidence: f.confidence, startNote: f.text.vi.startNote })),
+    flowers: FLOWERS.map((f) => ({ id: f.id, name: f.text.vi.name, href: `/vi/flowers/${f.slugs.vi}/`, days: f.daysToBloom, confidence: f.confidence, startNote: f.text.vi.startNote, visual: f.visual })),
     occasions: OCCASIONS.map((o) => ({ id: o.id, name: o.name.vi, fixed: o.fixed, dates: o.dates })),
   };
+  const saved: File[] = [];
   const setup = (query = '') => {
+    saved.length = 0;
     history.replaceState(null, '', `/vi/planner/${query}`);
     document.body.innerHTML = `<div data-planner data-config='${JSON.stringify(config).replace(/'/g, '&#39;')}'>
       <form>
@@ -122,13 +125,19 @@ describe('planner script', () => {
         <div data-planner-custom hidden><input type="date" data-planner-goal-date /></div>
       </form>
       <div data-planner-result></div>
-      <div data-share data-url="" data-title="" data-text=""></div>
+      <section data-planner-actions hidden>
+        <button type="button" data-planner-ics>ics</button>
+        <div data-planner-card-box hidden><input type="text" data-planner-card-msg /><button type="button" data-planner-card>card</button></div>
+        <p data-planner-note></p>
+        <div data-share data-url="" data-title="" data-text=""></div>
+      </section>
     </div>
     <table data-planner-table><thead><tr><th>f</th><th>b</th><th data-planner-fit-col hidden>fit</th></tr></thead><tbody>
       ${FLOWERS.map((f) => `<tr data-flower-id="${f.id}"><th>${f.text.vi.name}</th><td data-bloom></td><td data-fit hidden></td></tr>`).join('')}
     </tbody></table>`;
-    initPlanner(document, { today: () => '2026-10-22' });
+    initPlanner(document, { today: () => '2026-10-22', now: () => new Date(Date.UTC(2026, 9, 22, 1, 2, 3)), save: (f) => saved.push(f) });
   };
+  const el = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
   const result = () => document.querySelector('[data-planner-result]')!.textContent ?? '';
   const change = (selector: string, value: string) => {
     const el = document.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
@@ -196,6 +205,47 @@ describe('planner script', () => {
     expect(document.querySelector('.badge--warn')).toBeNull();
   });
 
+  it('reveals the actions; the countdown card only with a goal that is still ahead', () => {
+    setup();
+    expect(el('[data-planner-actions]').hidden).toBe(false);
+    expect(el('[data-planner-card-box]').hidden).toBe(true);
+    change('[data-planner-goal]', 'tet');
+    expect(el('[data-planner-card-box]').hidden).toBe(false);
+    change('[data-planner-goal]', 'custom');
+    change('[data-planner-goal-date]', '2026-10-01'); // already passed
+    expect(el('[data-planner-card-box]').hidden).toBe(true);
+  });
+
+  it('downloads a calendar file with the plan’s reminders', async () => {
+    setup('?f=marigold&g=tet');
+    el<HTMLButtonElement>('[data-planner-ics]').click();
+    expect(saved).toHaveLength(1);
+    const file = saved[0]!;
+    expect(file.name).toBe('bloomora-marigold-2026-10-22.ics');
+    expect(file.type).toBe('text/calendar;charset=utf-8');
+    const text = await file.text();
+    expect(text).toContain('X-WR-CALNAME:Bloomora: Hoa cúc vạn thọ');
+    expect(text).toContain('DTSTART;VALUE=DATE:20261029');
+    expect(text).toContain('UID:marigold-2026-10-22-2027-02-06-safe@flowers.example.com');
+    expect(text).toContain('DTSTAMP:20261022T010203Z');
+    expect(text.replace(/\r\n /g, '')).toContain('URL:https://flowers.example.com/vi/planner/?f=marigold&g=tet');
+    expect(el('[data-planner-note]').textContent).toContain('Đã tải file lịch');
+  });
+
+  it('has nothing to put in a calendar when the whole plan is in the past', () => {
+    setup('?f=marigold&s=2020-01-01');
+    expect(el<HTMLButtonElement>('[data-planner-ics]').disabled).toBe(true);
+  });
+
+  it('typing a card message does not redraw or re-announce the result', () => {
+    setup('?g=tet');
+    const panel = el('[data-planner-result]').firstElementChild;
+    const msg = el<HTMLInputElement>('[data-planner-card-msg]');
+    msg.value = 'Tặng mẹ';
+    msg.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(el('[data-planner-result]').firstElementChild).toBe(panel);
+  });
+
   it('ignores a hand-edited address', () => {
     setup('?f=<script>&s=banana&g=whenever');
     expect(result()).toContain('Kết quả cho Hoa hướng dương');
@@ -252,5 +302,82 @@ describe('embed code box', () => {
     await flush();
     expect(writeText).toHaveBeenCalledWith(text.value);
     expect(document.getElementById('toast')!.textContent).toBe('Copied');
+  });
+});
+
+describe('quiz result script', () => {
+  const config = {
+    stage: 'bud-development',
+    stageIndex: 5,
+    total: 9,
+    url: 'https://flowers.example.com/vi/quiz/result/bud-development/',
+    brand: 'flowers.example.com/vi/quiz',
+    artBase: '/art/moments/',
+    momentBase: '/',
+    lang: 'vi',
+    title: 'Nụ đang căng tròn',
+    kicker: 'k',
+    headline: 'h',
+    detail: 'd',
+    cardWith: 'cùng {name}',
+    watch: 'Xem {name}',
+    disclaimer: 'x',
+    msgSaved: 's',
+    msgFailed: 'f',
+    msgCopyFailed: 'copy failed',
+    invite: 'Mình ra “Nụ đang căng tròn”. Còn bạn thì sao?',
+    msgInvite: 'Đã sao chép lời mời',
+    defaultFlower: 'rose',
+    flowers: [{ id: 'rose', name: 'Hoa hồng', slug: 'hoa-hong', alt: 'a', visual: FLOWERS[0]!.visual }],
+  };
+  const setup = () => {
+    history.replaceState(null, '', '/vi/quiz/result/bud-development/?f=rose');
+    document.body.innerHTML = `<div id="toast"></div><article data-quiz-result data-config='${JSON.stringify(config).replace(/'/g, '&#39;')}'>
+      <img data-result-art /><p data-result-caption></p>
+      <button data-save-card></button><button data-share-result hidden></button><button data-copy-invite></button>
+      <p data-result-note></p><a data-watch-link></a></article>`;
+  };
+
+  it('copies the invite together with the result link', async () => {
+    setup();
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+    initQuizResult();
+    expect(document.querySelector<HTMLElement>('[data-share-result]')!.hidden).toBe(typeof navigator.share !== 'function');
+    document.querySelector<HTMLButtonElement>('[data-copy-invite]')!.click();
+    await flush();
+    expect(writeText).toHaveBeenCalledWith('Mình ra “Nụ đang căng tròn”. Còn bạn thì sao? https://flowers.example.com/vi/quiz/result/bud-development/?f=rose');
+    expect(document.getElementById('toast')!.textContent).toBe('Đã sao chép lời mời');
+  });
+
+  it('says so when the copy fails', async () => {
+    setup();
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    document.execCommand = vi.fn(() => false);
+    initQuizResult();
+    document.querySelector<HTMLButtonElement>('[data-copy-invite]')!.click();
+    await flush();
+    expect(document.getElementById('toast')!.textContent).toBe('copy failed');
+  });
+
+  it('offers the system share sheet where there is one, with the invite as text', async () => {
+    setup();
+    const share = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    try {
+      initQuizResult();
+      const button = document.querySelector<HTMLButtonElement>('[data-share-result]')!;
+      expect(button.hidden).toBe(false);
+      button.click();
+      await flush();
+      expect(share).toHaveBeenCalledWith({
+        title: 'Nụ đang căng tròn',
+        text: 'Mình ra “Nụ đang căng tròn”. Còn bạn thì sao?',
+        url: 'https://flowers.example.com/vi/quiz/result/bud-development/?f=rose',
+      });
+    } finally {
+      delete (navigator as { share?: unknown }).share;
+    }
   });
 });

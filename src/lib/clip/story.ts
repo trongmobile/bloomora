@@ -85,7 +85,4 @@ export function quizStory(d: QuizStoryData): StoryInput {
   };
 }
 
-/** "https://host/base/vi/flowers/x/" -> "host/base/vi/flowers/x" */
-export function brandAddress(url: string): string {
-  return url.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-}
+export { brandAddress } from './frame';

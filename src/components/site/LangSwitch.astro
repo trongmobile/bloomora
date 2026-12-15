@@ -16,13 +16,17 @@ const dict = getDict(lang);
 ---
 
 <a
-  class="btn btn--sm"
+  class="btn btn--sm lang-switch"
   href={href(target)}
   hreflang={other}
   lang={other}
   data-lang-switch={other}
   title={dict.lang.switchTo}
 >
-  <!-- Name comes from the content, so it always starts with the visible text (WCAG 2.5.3 Label in Name). -->
-  {dict.lang.switchShort}<span class="visually-hidden"> — {dict.lang.switchTo}</span>
+  <!--
+    Name comes from the content, so it always starts with the visible text (WCAG 2.5.3 Label in Name).
+    Only one of the two labels is displayed at a time (layout.css); the hidden one is display:none,
+    so it is not part of the name either.
+  -->
+  <span class="lang-switch__long">{dict.lang.switchLong}</span><span class="lang-switch__short">{dict.lang.switchShort}</span><span class="visually-hidden"> — {dict.lang.switchTo}</span>
 </a>
